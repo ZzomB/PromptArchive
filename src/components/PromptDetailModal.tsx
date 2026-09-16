@@ -159,7 +159,7 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    const inputElements = container.querySelectorAll<HTMLInputElement>('[data-input-id]');
+    const inputElements = container.querySelectorAll<HTMLElement>('[data-input-id]');
     const scrollHeight = container.scrollHeight;
     const containerRect = container.getBoundingClientRect();
 
@@ -190,7 +190,7 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
     setMarkers(grouped);
   }, []);
 
-  // Re-calculate markers when content size changes or on mount
+  // Re-calculate markers when content size changes or on mount or when inputs change
   useEffect(() => {
     const timer = setTimeout(() => {
       calculateMarkers();
@@ -201,7 +201,7 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
       clearTimeout(timer);
       window.removeEventListener('resize', calculateMarkers);
     };
-  }, [prompt.content, calculateMarkers]);
+  }, [prompt.content, inputValues, calculateMarkers]);
 
   // Handle marker click to scroll smoothly to the corresponding input
   const handleMarkerClick = (marker: (typeof markers)[0]) => {
@@ -216,7 +216,7 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
     });
 
     const firstInputId = marker.inputs[0].id;
-    const targetInput = container.querySelector<HTMLInputElement>(`[data-input-id="${firstInputId}"]`);
+    const targetInput = container.querySelector<HTMLElement>(`[data-input-id="${firstInputId}"]`);
     if (targetInput) {
       setTimeout(() => targetInput.focus(), 300);
     }
@@ -227,8 +227,8 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
     let inputCount = 0;
     const finalPrompt = prompt.content.replace(/\{\{([^}]+)\}\}/g, (_match, inner) => {
       const inputId = `input-${inputCount++}`;
-      const val = inputValues[inputId]?.trim();
-      if (val) return val;
+      const val = inputValues[inputId];
+      if (val !== undefined && val.trim() !== '') return val.trim();
       const parts = inner.split(/,\s*(?:예|example)\s*:\s*/i);
       return `{{${parts[0].trim()}}}`;
     });
@@ -258,7 +258,7 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    const targetInput = container.querySelector<HTMLInputElement>(`[data-input-id="${inputId}"]`);
+    const targetInput = container.querySelector<HTMLElement>(`[data-input-id="${inputId}"]`);
     if (targetInput) {
       const containerRect = container.getBoundingClientRect();
       const elementRect = targetInput.getBoundingClientRect();
@@ -508,21 +508,55 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
           );
         case 'input': {
           const value = inputValues[token.id] || '';
+          const isMultiline = value.includes('\n');
+          const lineCount = value.split('\n').length;
+
+          if (isMultiline) {
+            return (
+              <span key={`inp-${token.id}`} className="block my-2 relative group/input w-full">
+                <div className="flex items-center justify-between mb-1 px-1">
+                  <span className="text-[10px] font-bold text-primary flex items-center gap-1">
+                    <span>{token.placeholder}</span>
+                    <span className="text-[9px] font-normal opacity-70">({lineCount}줄 입력됨)</span>
+                  </span>
+                  {token.defaultValue && !value && (
+                    <button
+                      type="button"
+                      onClick={() => handleInputChange(token.id, token.defaultValue!)}
+                      className="text-[9px] font-bold text-muted-foreground hover:text-primary cursor-pointer transition-colors"
+                    >
+                      기본값 적용
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  data-input-id={token.id}
+                  placeholder={`${token.placeholder} 입력...`}
+                  value={value}
+                  rows={Math.min(Math.max(lineCount, 2), 10)}
+                  onChange={(e) => handleInputChange(token.id, e.target.value)}
+                  className="w-full px-3 py-2 text-xs md:text-sm font-sans font-medium rounded-lg border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary/45 focus:border-primary bg-primary/5 text-primary border-primary/40 resize-y leading-relaxed whitespace-pre-wrap"
+                />
+              </span>
+            );
+          }
+
           return (
-            <span key={`inp-${token.id}`} className="inline-block mx-1 my-0.5 relative group/input">
-              <input
-                type="text"
+            <span key={`inp-${token.id}`} className="inline-block mx-1 my-0.5 relative group/input align-middle max-w-full">
+              <textarea
                 data-input-id={token.id}
                 placeholder={token.placeholder}
                 value={value}
+                rows={1}
                 onChange={(e) => handleInputChange(token.id, e.target.value)}
-                className={`px-2 py-0.5 text-xs md:text-sm font-semibold rounded border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary/45 focus:border-primary text-center ${
+                className={`px-2 py-0.5 text-xs md:text-sm font-semibold rounded border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary/45 focus:border-primary text-center resize-none overflow-hidden align-middle leading-normal ${
                   value
                     ? 'bg-primary/5 text-primary border-primary/40 min-w-[60px]'
                     : 'bg-muted text-muted-foreground border-border hover:border-muted-foreground/40 min-w-[90px]'
                 }`}
                 style={{
-                  width: `${Math.max((value.length || token.placeholder.length || 5) * 11 + 24, 100)}px`,
+                  width: `${Math.min(Math.max((value.length || token.placeholder.length || 5) * 11 + 24, 100), 400)}px`,
+                  height: '28px',
                 }}
               />
               {token.defaultValue && !value && (
@@ -540,6 +574,55 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
     }
 
     return tokens.map(renderToken);
+  }, [inputValues, handleInputChange]);
+
+  // Code block content renderer that supports embedded template variables
+  const renderCodeContent = useCallback((codeText: string, getNextInputId: () => string): React.ReactNode => {
+    if (!codeText.includes('{{')) {
+      return codeText;
+    }
+    const parts = codeText.split(/(\{\{[^}]+\}\})/g);
+    return parts.map((part, index) => {
+      const match = part.match(/^\{\{([^}]+)\}\}$/);
+      if (match) {
+        const inner = match[1];
+        const tokenParts = inner.split(/,\s*(?:예|example)\s*:\s*/i);
+        const placeholder = tokenParts[0].trim();
+        const defaultValue = tokenParts[1] ? tokenParts[1].trim() : '';
+        const id = getNextInputId();
+        const value = inputValues[id] || '';
+        const lineCount = value.split('\n').length;
+
+        return (
+          <div key={`code-inp-${id}`} className="my-2 w-full text-left">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-mono font-bold text-primary flex items-center gap-1.5">
+                <span>{placeholder}</span>
+                {value.includes('\n') && <span className="opacity-70">({lineCount}줄)</span>}
+              </span>
+              {defaultValue && !value && (
+                <button
+                  type="button"
+                  onClick={() => handleInputChange(id, defaultValue)}
+                  className="text-[9px] font-mono text-muted-foreground hover:text-primary cursor-pointer transition-colors"
+                >
+                  기본값 적용
+                </button>
+              )}
+            </div>
+            <textarea
+              data-input-id={id}
+              placeholder={`${placeholder} 코드 입력... (줄바꿈/엔터 가능)`}
+              value={value}
+              rows={Math.min(Math.max(lineCount, 3), 12)}
+              onChange={(e) => handleInputChange(id, e.target.value)}
+              className="w-full p-2.5 text-xs font-mono rounded-lg border border-border bg-background/80 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/45 focus:border-primary transition-all duration-300 resize-y leading-relaxed"
+            />
+          </div>
+        );
+      }
+      return <span key={`code-txt-${index}`}>{part}</span>;
+    });
   }, [inputValues, handleInputChange]);
 
   // Main modal container content
@@ -619,19 +702,33 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
               <div className="flex flex-col gap-4">
                 {uniqueInputs.map((seg) => {
                   const value = inputValues[seg.id] || '';
+                  const lineCount = value.split('\n').length;
+                  const isMultiline = value.includes('\n');
+
                   return (
                     <div key={`form-field-${seg.id}`} className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-muted-foreground">{seg.placeholder}</label>
-                      <input
-                        type="text"
-                        placeholder={`${seg.placeholder} 입력...`}
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-muted-foreground">{seg.placeholder}</label>
+                        {isMultiline && (
+                          <span className="text-[10px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                            {lineCount}줄
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        data-form-input-id={seg.id}
+                        placeholder={`${seg.placeholder} 입력... (Enter로 줄바꿈 가능)`}
                         value={value}
+                        rows={isMultiline ? Math.min(Math.max(lineCount, 2), 8) : 1}
                         onChange={(e) => handleInputChange(seg.id, e.target.value)}
                         onFocus={() => handleLeftInputFocus(seg.id)}
-                        className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-border bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/45 focus:border-primary transition-all duration-300"
+                        className={`w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-border bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/45 focus:border-primary transition-all duration-300 resize-y leading-relaxed font-sans custom-scrollbar ${
+                          isMultiline ? 'min-h-[64px]' : 'min-h-[38px]'
+                        }`}
                       />
                       {seg.defaultValue && !value && (
                         <button
+                          type="button"
                           onClick={() => handleInputChange(seg.id, seg.defaultValue)}
                           className="text-[10px] text-muted-foreground hover:text-primary text-left self-start transition-colors cursor-pointer"
                         >
@@ -713,7 +810,7 @@ export function PromptDetailModal({ prompt, isModal }: PromptDetailModalProps) {
                               key={`b-${idx}`}
                               className="my-3 p-3.5 rounded-xl bg-muted/70 border border-border font-mono text-xs overflow-x-auto text-foreground"
                             >
-                              <code>{block.content}</code>
+                              <code>{renderCodeContent(block.content, getNextInputId)}</code>
                             </pre>
                           );
                         case 'bullet_list':
