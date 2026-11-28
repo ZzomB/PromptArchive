@@ -1,4 +1,5 @@
 import { Client } from '@notionhq/client';
+import { unstable_cache } from 'next/cache';
 
 const notionApiKey = process.env.NOTION_API_KEY;
 const notionDatabaseId = process.env.NOTION_DATABASE_ID;
@@ -327,13 +328,7 @@ interface NotionPageResponse {
   properties: Record<string, NotionPageProperty>;
 }
 
-export async function getPrompts(): Promise<Prompt[]> {
-  // Check memory cache first
-  const now = Date.now();
-  if (cachedPrompts && now - lastCacheTime < CACHE_TTL_MS) {
-    return cachedPrompts;
-  }
-
+async function fetchPromptsFromNotion(): Promise<Prompt[]> {
   if (!notion || !notionDatabaseId) {
     console.warn("⚠️ Notion API Key or Database ID is missing. Falling back to Mock Data.");
     return MOCK_PROMPTS;
@@ -346,40 +341,42 @@ export async function getPrompts(): Promise<Prompt[]> {
 
     const pages = response.results as unknown as NotionPageResponse[];
 
-    // Fetch page body markdown in parallel for all pages in the database
-    const prompts: Prompt[] = await Promise.all(
-      pages.map(async (page) => {
-        const props = page.properties;
+    // Fetch page body markdown with low concurrency (2 at a time) to avoid Notion 429 rate limits
+    const prompts: Prompt[] = [];
+    const CONCURRENCY = 2;
+    for (let i = 0; i < pages.length; i += CONCURRENCY) {
+      const batch = pages.slice(i, i + CONCURRENCY);
+      const batchResults = await Promise.all(
+        batch.map(async (page) => {
+          const props = page.properties;
 
-        const titleProp = props.Title || props.Name || props.title || props.name;
-        const title = titleProp?.title?.[0]?.plain_text || "제목 없음";
+          const titleProp = props.Title || props.Name || props.title || props.name;
+          const title = titleProp?.title?.[0]?.plain_text || "제목 없음";
 
-        const descProp = props.Description || props.description;
-        const description = descProp?.rich_text?.map((t) => t.plain_text).join("") || "";
+          const descProp = props.Description || props.description;
+          const description = descProp?.rich_text?.map((t) => t.plain_text).join("") || "";
 
-        const categoryProp = props.Category || props.category;
-        const category = categoryProp?.select?.name || "미분류";
+          const categoryProp = props.Category || props.category;
+          const category = categoryProp?.select?.name || "미분류";
 
-        const favoriteProp = props.IsFavorite || props.isFavorite;
-        const isFavorite = favoriteProp?.checkbox || false;
+          const favoriteProp = props.IsFavorite || props.isFavorite;
+          const isFavorite = favoriteProp?.checkbox || false;
 
-        // Fetch full Markdown content from body blocks
-        const content = await getPageMarkdown(page.id);
+          // Fetch full Markdown content from body blocks
+          const content = await getPageMarkdown(page.id);
 
-        return {
-          id: page.id,
-          title,
-          description,
-          category,
-          content,
-          isFavorite,
-        };
-      })
-    );
-
-    // Update memory cache
-    cachedPrompts = prompts;
-    lastCacheTime = Date.now();
+          return {
+            id: page.id,
+            title,
+            description,
+            category,
+            content,
+            isFavorite,
+          };
+        })
+      );
+      prompts.push(...batchResults);
+    }
 
     return prompts;
   } catch (error) {
@@ -388,19 +385,27 @@ export async function getPrompts(): Promise<Prompt[]> {
   }
 }
 
-export async function getPromptById(id: string): Promise<Prompt | null> {
-  // Check mock prompts
+const getCachedPrompts = unstable_cache(fetchPromptsFromNotion, ['prompt-archive-all'], {
+  revalidate: 3600,
+  tags: ['prompts'],
+});
+
+export async function getPrompts(): Promise<Prompt[]> {
+  const now = Date.now();
+  if (cachedPrompts && now - lastCacheTime < CACHE_TTL_MS) {
+    return cachedPrompts;
+  }
+
+  const prompts = await getCachedPrompts();
+  cachedPrompts = prompts;
+  lastCacheTime = Date.now();
+  return prompts;
+}
+
+async function fetchPromptByIdFromNotion(id: string): Promise<Prompt | null> {
   if (id.startsWith("mock-")) {
     const mock = MOCK_PROMPTS.find(p => p.id === id);
     return mock || null;
-  }
-
-  // Check cached prompts first
-  if (cachedPrompts && cachedPrompts.length > 0) {
-    const found = cachedPrompts.find(p => p.id === id);
-    if (found && found.content) {
-      return found;
-    }
   }
 
   if (!notion) {
@@ -425,10 +430,9 @@ export async function getPromptById(id: string): Promise<Prompt | null> {
     const favoriteProp = props.IsFavorite || props.isFavorite;
     const isFavorite = favoriteProp?.checkbox || false;
 
-    // Fetch full Markdown from page blocks
     const content = await getPageMarkdown(id);
 
-    const prompt: Prompt = {
+    return {
       id: response.id,
       title,
       description,
@@ -436,21 +440,34 @@ export async function getPromptById(id: string): Promise<Prompt | null> {
       content,
       isFavorite,
     };
-
-    // Update cache entry if cache exists
-    if (cachedPrompts) {
-      const idx = cachedPrompts.findIndex(p => p.id === id);
-      if (idx >= 0) {
-        cachedPrompts[idx] = prompt;
-      } else {
-        cachedPrompts.push(prompt);
-      }
-    }
-
-    return prompt;
   } catch (error) {
     console.error(`❌ Error fetching prompt by ID (${id}) from Notion API:`, error);
     const mock = MOCK_PROMPTS.find(p => p.id === id);
     return mock || null;
   }
+}
+
+const getCachedPromptById = unstable_cache(
+  fetchPromptByIdFromNotion,
+  ['prompt-archive-by-id'],
+  {
+    revalidate: 3600,
+    tags: ['prompts'],
+  }
+);
+
+export async function getPromptById(id: string): Promise<Prompt | null> {
+  if (id.startsWith("mock-")) {
+    const mock = MOCK_PROMPTS.find(p => p.id === id);
+    return mock || null;
+  }
+
+  if (cachedPrompts && cachedPrompts.length > 0) {
+    const found = cachedPrompts.find(p => p.id === id);
+    if (found && found.content) {
+      return found;
+    }
+  }
+
+  return getCachedPromptById(id);
 }

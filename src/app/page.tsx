@@ -1,9 +1,8 @@
 import { getPrompts } from '@/lib/notion';
 import { PromptCatalog } from '@/components/PromptCatalog';
 
-// Opt out of static rendering so we always check Notion for fresh prompts,
-// while gracefully fallback during build time if environment variables are missing.
-export const revalidate = 0;
+// Cache with ISR (1 hour) so Notion is not queried on every request
+export const revalidate = 3600;
 
 export default async function Home() {
   const prompts = await getPrompts();

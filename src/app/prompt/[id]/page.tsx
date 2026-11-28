@@ -5,6 +5,9 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
+// On-demand ISR (1 hour) without build-time fan-out to stay within Notion's 3 req/s limit
+export const revalidate = 3600;
+
 interface Props {
   params: Promise<{ id: string }>;
 }
