@@ -16,14 +16,16 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.wedodare.com"),
-  title: "Prompt Archive - WeDoDare",
-  description: "노션 데이터베이스 기반 개인용 프롬프트 저장소 및 파싱 관리 도구",
+  title: "Prompt Archive: 인터랙티브 AI 프롬프트 템플릿 저장소 - WeDoDare",
+  description:
+    "검증된 AI 프롬프트 템플릿을 검색하고 {{변수}}를 실시간 입력·치환해 ChatGPT, Claude, Gemini에 바로 복사할 수 있는 Notion 기반 프롬프트 아카이브입니다.",
   alternates: {
     canonical: "/function/PromptArchive",
   },
   openGraph: {
-    title: "Prompt Archive - WeDoDare",
-    description: "노션 데이터베이스 기반 개인용 프롬프트 저장소 및 파싱 관리 도구",
+    title: "Prompt Archive: 인터랙티브 AI 프롬프트 템플릿 저장소 - WeDoDare",
+    description:
+      "검증된 AI 프롬프트 템플릿을 검색하고 {{변수}}를 실시간 입력·치환해 바로 복사할 수 있는 Notion 기반 프롬프트 아카이브입니다.",
     url: "https://www.wedodare.com/function/PromptArchive",
     siteName: "WeDoDare",
     type: "website",
@@ -31,8 +33,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Prompt Archive - WeDoDare",
-    description: "노션 데이터베이스 기반 개인용 프롬프트 저장소 및 파싱 관리 도구",
+    title: "Prompt Archive: 인터랙티브 AI 프롬프트 템플릿 저장소 - WeDoDare",
+    description:
+      "검증된 AI 프롬프트 템플릿을 검색하고 {{변수}}를 실시간 치환해 복사할 수 있는 Notion 기반 프롬프트 아카이브입니다.",
   },
 };
 
