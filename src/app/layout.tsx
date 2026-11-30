@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "@mrjbk77/wedodare-header/style.css";
+import { WedodareHeader } from "@mrjbk77/wedodare-header";
+import { getWedodareNavConfig } from "@mrjbk77/wedodare-header/server";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { GlobalHeader } from "@/components/GlobalHeader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,13 +41,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
   modal,
 }: Readonly<{
   children: React.ReactNode;
   modal: React.ReactNode;
 }>) {
+  const navConfig = await getWedodareNavConfig();
+
   return (
     <html 
       lang="ko" 
@@ -58,7 +62,11 @@ export default function RootLayout({
           defaultTheme="dark"
           enableSystem
         >
-          <GlobalHeader />
+          <WedodareHeader
+            activePath="/function/PromptArchive"
+            lang="ko"
+            navConfig={navConfig}
+          />
           <main className="flex-grow flex flex-col">
             {children}
           </main>
