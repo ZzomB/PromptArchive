@@ -9,7 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@mrjbk77/wedodare-header": "^1.1.0",
+    "@mrjbk77/wedodare-header": "^1.2.0",
     "@notionhq/client": "^2.2.15",
     "@tailwindcss/typography": "^0.5.20",
     "lucide-react": "^1.23.0",

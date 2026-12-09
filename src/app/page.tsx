@@ -212,10 +212,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      <footer className="mt-12 border-t border-border/40 py-6 text-center text-xs text-muted-foreground">
-        <p>&copy; {new Date().getFullYear()} WeDoDare. All rights reserved.</p>
-      </footer>
     </div>
   );
 }
