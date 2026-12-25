@@ -56,6 +56,7 @@ const STRUCTURED_DATA = {
       },
       publisher: {
         '@type': 'Organization',
+        '@id': 'https://www.wedodare.com/#organization',
         name: 'WeDoDare',
         url: 'https://www.wedodare.com',
       },
@@ -70,6 +71,23 @@ const STRUCTURED_DATA = {
           text: item.answer,
         },
       })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'WeDoDare',
+          item: 'https://www.wedodare.com',
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Prompt Archive',
+          item: 'https://www.wedodare.com/function/PromptArchive',
+        },
+      ],
     },
   ],
 };

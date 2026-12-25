@@ -36,12 +36,21 @@ export const metadata: Metadata = {
     siteName: "WeDoDare",
     type: "website",
     locale: "ko_KR",
+    images: [
+      {
+        url: "/function/PromptArchive/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Prompt Archive — 인터랙티브 AI 프롬프트 템플릿 저장소",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Prompt Archive: 인터랙티브 AI 프롬프트 템플릿 저장소 - WeDoDare",
     description:
       "검증된 AI 프롬프트 템플릿을 검색하고 {{변수}}를 실시간 치환해 복사할 수 있는 Notion 기반 프롬프트 아카이브입니다.",
+    images: ["/function/PromptArchive/og-image.png"],
   },
   other: {
     "google-adsense-account": "ca-pub-9849199172217987",
