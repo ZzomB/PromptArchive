@@ -59,10 +59,8 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({
   children,
-  modal,
 }: Readonly<{
   children: React.ReactNode;
-  modal: React.ReactNode;
 }>) {
   const navConfig = await getWedodareNavConfig({ revalidate: 86400 });
 
@@ -88,7 +86,6 @@ export default async function RootLayout({
             {children}
           </main>
           <WedodareFooter lang="ko" />
-          {modal}
         </ThemeProvider>
       </body>
     </html>

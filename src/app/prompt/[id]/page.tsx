@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
-import { getPromptById } from '@/lib/notion';
+import { getPromptById, getPrompts } from '@/lib/notion';
 import { PromptDetailModal } from '@/components/PromptDetailModal';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
-// On-demand ISR (1 hour) without build-time fan-out to stay within Notion's 3 req/s limit
-export const revalidate = 3600;
+export async function generateStaticParams() {
+  const prompts = await getPrompts();
+  return prompts.map((p) => ({ id: p.id }));
+}
 
 interface Props {
   params: Promise<{ id: string }>;

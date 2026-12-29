@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:cf": "next build && rm -rf cf-dist && mkdir -p cf-dist/function/PromptArchive && cp -R out/. cf-dist/function/PromptArchive/ && mv cf-dist/function/PromptArchive/_headers cf-dist/_headers",
+    "deploy:cf": "npm run build:cf && cf deploy ./cf-dist"
   },
   "dependencies": {
     "@mrjbk77/wedodare-header": "^1.2.2",
@@ -24,6 +26,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cf": "^1.4.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",

@@ -462,11 +462,10 @@ export async function getPromptById(id: string): Promise<Prompt | null> {
     return mock || null;
   }
 
-  if (cachedPrompts && cachedPrompts.length > 0) {
-    const found = cachedPrompts.find(p => p.id === id);
-    if (found && found.content) {
-      return found;
-    }
+  const prompts = await getPrompts();
+  const found = prompts.find(p => p.id === id);
+  if (found && found.content) {
+    return found;
   }
 
   return getCachedPromptById(id);

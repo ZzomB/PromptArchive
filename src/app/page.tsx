@@ -1,9 +1,6 @@
 import { getPrompts } from '@/lib/notion';
 import { PromptCatalog } from '@/components/PromptCatalog';
 
-// Cache with ISR (1 hour) so Notion is not queried on every request
-export const revalidate = 3600;
-
 const FAQ_ITEMS = [
   {
     question: '{{변수명}} 입력 필드는 어떻게 사용하나요?',
