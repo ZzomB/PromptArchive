@@ -7,8 +7,7 @@ export default defineConfig({
     workersDev: false,
     previewUrls: false,
     triggers: [
-      triggers.fetch({ pattern: "www.wedodare.com/function/PromptArchive", zone: "wedodare.com" }),
-      triggers.fetch({ pattern: "www.wedodare.com/function/PromptArchive/*", zone: "wedodare.com" }),
+      triggers.fetch({ pattern: "www.wedodare.com/function/PromptArchive*", zone: "wedodare.com" }),
     ],
     assets: {
       htmlHandling: "drop-trailing-slash",
